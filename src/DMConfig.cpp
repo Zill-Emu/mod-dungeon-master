@@ -91,6 +91,15 @@ void DMConfig::LoadConfig(bool reload)
     _rareChance   = sConfigMgr->GetOption<uint32>("DungeonMaster.Rewards.RareChance",  40);
     _epicChance   = sConfigMgr->GetOption<uint32>("DungeonMaster.Rewards.EpicChance",  15);
 
+    // Classless realm rewards (classless fork). RangeMin/RangeMax are read
+    // into the item pool at startup only; the rest also take .dm reload.
+    _classlessEnabled             = sConfigMgr->GetOption<bool>  ("DungeonMaster.Classless.Enable",              true);
+    _classlessRangeMin            = sConfigMgr->GetOption<uint32>("DungeonMaster.Classless.RangeMin",            990200);
+    _classlessRangeMax            = sConfigMgr->GetOption<uint32>("DungeonMaster.Classless.RangeMax",            990999);
+    _classlessHeirloomChance      = std::clamp(sConfigMgr->GetOption<float>("DungeonMaster.Classless.HeirloomChance",      5.0f), 0.0f, 100.0f);
+    _classlessScrollsPerClear     = sConfigMgr->GetOption<uint32>("DungeonMaster.Classless.ScrollsPerClear",     1);
+    _classlessMilestoneEvery      = sConfigMgr->GetOption<uint32>("DungeonMaster.Classless.MilestoneEvery",      3);
+
     // Dungeon settings
     _bossCount       = sConfigMgr->GetOption<uint32>("DungeonMaster.Dungeon.BossCount",      1);
     _eliteChance     = sConfigMgr->GetOption<uint32>("DungeonMaster.Dungeon.EliteChance",    20);

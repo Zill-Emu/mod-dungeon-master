@@ -4,6 +4,7 @@
  */
 
 #include "DungeonMasterMgr.h"
+#include "ClasslessRewards.h"   // classless fork: classless realm rewards
 #include "DMBossSpawnQuery.h"
 #include "RoguelikeMgr.h"
 #include "DMConfig.h"
@@ -225,6 +226,7 @@ void DungeonMasterMgr::LoadFromDB()
     LoadClassLevelStats();
     LoadRewardItems();
     LoadLootPool();
+    ClasslessRewards::Load();   // classless fork
     LoadAllPlayerStats();
 }
 
@@ -1898,6 +1900,13 @@ void DungeonMasterMgr::DistributeRewards(Session* session)
         "rewardPool={} items, players={}",
         lvl, rewardLevel, _rewardItems.size(), session->Players.size());
 
+    // Classless fork: the roguelike floor being cleared (0 for a normal run).
+    // RoguelikeMgr counts the floor after paying these rewards, hence + 1.
+    uint32 roguelikeFloor = 0;
+    if (session->RoguelikeRunId)
+        if (RoguelikeRun* run = sRoguelikeMgr->GetRun(session->RoguelikeRunId))
+            roguelikeFloor = run->DungeonsCleared + 1;
+
     for (const auto& pd : session->Players)
     {
         Player* p = ObjectAccessor::FindPlayer(pd.PlayerGuid);
@@ -1919,6 +1928,9 @@ void DungeonMasterMgr::DistributeRewards(Session* session)
             quality = 3;
 
         GiveItemReward(p, rewardLevel, quality);
+
+        // Classless fork: heirloom chance, Reroll Scrolls, roguelike milestones (Heroes only)
+        ClasslessRewards::OnRunCleared(p, rewardLevel, diff->RewardMultiplier, roguelikeFloor);
     }
 }
 
@@ -1961,6 +1973,13 @@ void DungeonMasterMgr::GiveGoldReward(Player* player, uint32 amount)
 
 void DungeonMasterMgr::GiveItemReward(Player* player, uint8 level, uint8 quality)
 {
+    // Classless fork: Heroes get the classless module's gear instead.
+    if (ClasslessRewards::IsHero(player))
+    {
+        ClasslessRewards::GiveGearReward(player, level, quality);
+        return;
+    }
+
     uint32 playerClass = player->getClass();
     uint32 itemEntry = SelectRewardItem(level, quality, playerClass);
 
@@ -1987,6 +2006,8 @@ void DungeonMasterMgr::GiveItemReward(Player* player, uint8 level, uint8 quality
 
     LOG_INFO("module", "DungeonMaster: Giving item {} to {} (level {}, quality {}, class {})",
         itemEntry, player->GetName(), level, quality, playerClass);
+
+    PrimeItemCache(player, itemEntry);   // classless fork: no "Retrieving item information"
 
     ItemPosCountVec dest;
     if (player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, itemEntry, 1) == EQUIP_ERR_OK)
@@ -2036,6 +2057,14 @@ void DungeonMasterMgr::MailItemReward(Player* player, uint8 level, uint8 quality
 {
     if (!player || !player->IsInWorld()) return;
 
+    // Classless fork: Heroes get the classless module's gear instead
+    // (it is mailed when their bags are full).
+    if (ClasslessRewards::IsHero(player))
+    {
+        ClasslessRewards::GiveGearReward(player, level, quality);
+        return;
+    }
+
     uint32 playerClass = player->getClass();
     uint32 itemEntry = SelectRewardItem(level, quality, playerClass);
 
@@ -2073,6 +2102,8 @@ void DungeonMasterMgr::MailItemReward(Player* player, uint8 level, uint8 quality
             player->GetName(), level, playerClass);
         return;
     }
+
+    PrimeItemCache(player, itemEntry);   // classless fork
 
     Item* mailItem = Item::CreateItem(itemEntry, 1, player);
     if (mailItem)
@@ -2404,29 +2435,34 @@ void DungeonMasterMgr::FillCreatureLoot(Creature* creature, Session* session, bo
 
     uint8 level = session->EffectiveLevel;
 
-    // Pick a random party member's class for loot filtering
+    // Pick a random party member's class for loot filtering.
+    // Classless fork: keep the player too, so a Hero's pick can be classless gear.
     uint32 lootClass = 0;
+    Player* lootPlayer = nullptr;
     if (!session->Players.empty())
     {
-        // Try to pick a random alive player's class
-        std::vector<uint32> classes;
+        // Try to pick a random alive player
+        std::vector<Player*> candidates;
         for (const auto& pd : session->Players)
         {
             Player* p = ObjectAccessor::FindPlayer(pd.PlayerGuid);
             if (p && p->IsAlive())
-                classes.push_back(p->getClass());
+                candidates.push_back(p);
         }
-        if (classes.empty())
+        if (candidates.empty())
         {
             // All dead? Just pick from any player
             for (const auto& pd : session->Players)
             {
                 Player* p = ObjectAccessor::FindPlayer(pd.PlayerGuid);
-                if (p) { classes.push_back(p->getClass()); break; }
+                if (p) { candidates.push_back(p); break; }
             }
         }
-        if (!classes.empty())
-            lootClass = classes[RandInt<size_t>(0, classes.size() - 1)];
+        if (!candidates.empty())
+        {
+            lootPlayer = candidates[RandInt<size_t>(0, candidates.size() - 1)];
+            lootClass  = lootPlayer->getClass();
+        }
     }
 
     // Gold drop
@@ -2437,7 +2473,14 @@ void DungeonMasterMgr::FillCreatureLoot(Creature* creature, Session* session, bo
     uint32 itemsAdded = 0;
     auto addItem = [&](uint8 minQ, uint8 maxQ, bool eqOnly) -> bool
     {
-        uint32 entry = SelectLootItem(level, minQ, maxQ, eqOnly, eqOnly ? lootClass : 0);
+        // Classless fork: a Hero's equipment drop is classless gear for the
+        // level, of a quality in the range asked for; everything else is unchanged.
+        uint32 entry = 0;
+        if (eqOnly && ClasslessRewards::IsHero(lootPlayer))
+            entry = ClasslessRewards::PickGear(level,
+                uint8(RandInt<uint32>(std::max<uint32>(minQ, 2), std::max<uint32>(maxQ, 2))));
+        if (!entry)
+            entry = SelectLootItem(level, minQ, maxQ, eqOnly, eqOnly ? lootClass : 0);
         if (!entry)
         {
             LOG_WARN("module", "DungeonMaster: FillCreatureLoot failed to find item (level={}, quality={}-{}, eqOnly={}, class={})",
@@ -2448,6 +2491,11 @@ void DungeonMasterMgr::FillCreatureLoot(Creature* creature, Session* session, bo
         LootStoreItem storeItem(entry, 0, 100.0f, false, 1, 0, 1, 1);
         loot.AddItem(storeItem);
         ++itemsAdded;
+
+        // Classless fork: every looter knows the item before the window opens
+        for (const auto& pd : session->Players)
+            if (Player* p = ObjectAccessor::FindPlayer(pd.PlayerGuid))
+                PrimeItemCache(p, entry);
         LOG_INFO("module", "DungeonMaster: Added loot item {} (quality {}-{}) to {} (boss={})",
             entry, minQ, maxQ, creature->GetName(), isBoss);
         return true;

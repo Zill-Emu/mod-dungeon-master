@@ -65,6 +65,14 @@ public:
     uint32 GetRareChance()   const { return _rareChance; }
     uint32 GetEpicChance()   const { return _epicChance; }
 
+    // --- Classless realm rewards (classless fork, see ClasslessRewards.h) ---
+    bool   IsClasslessEnabled()               const { return _classlessEnabled; }
+    uint32 GetClasslessRangeMin()             const { return _classlessRangeMin; }
+    uint32 GetClasslessRangeMax()             const { return _classlessRangeMax; }
+    float  GetClasslessHeirloomChance()       const { return _classlessHeirloomChance; }
+    uint32 GetClasslessScrollsPerClear()      const { return _classlessScrollsPerClear; }
+    uint32 GetClasslessMilestoneEvery()       const { return _classlessMilestoneEvery; }
+
     // --- Dungeon population ---
     uint32 GetBossCount()       const { return _bossCount; }
     uint32 GetEliteChance()     const { return _eliteChance; }
@@ -141,6 +149,14 @@ private:
     uint32 _itemChance  = 80;
     uint32 _rareChance  = 40;
     uint32 _epicChance  = 15;
+
+    // Classless realm rewards
+    bool   _classlessEnabled              = true;
+    uint32 _classlessRangeMin             = 990200;
+    uint32 _classlessRangeMax             = 990999;
+    float  _classlessHeirloomChance       = 5.0f;
+    uint32 _classlessScrollsPerClear      = 1;
+    uint32 _classlessMilestoneEvery       = 3;
 
     // Dungeon
     uint32 _bossCount       = 1;

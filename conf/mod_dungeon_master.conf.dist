@@ -134,6 +134,54 @@ DungeonMaster.Rewards.RareChance = 40
 DungeonMaster.Rewards.EpicChance = 15
 
 ###############################################################################
+# CLASSLESS REALM REWARDS (classless fork)
+#
+# Only used when mod-classless-wildcard is built into the same server.
+# Heroes (every character except accounts the classless module exempts,
+# e.g. playerbots' "rndbot" accounts) get the classless module's own items:
+#   - completion rewards and creature gear drops are classless gear for the
+#     run's level (any armour type), in the quality Dungeon Master rolled:
+#     every classless piece also exists in green, blue and epic
+#     (data/sql/db-world/dm_classless_quality_versions.sql; blue +25%,
+#     epic +50% over green);
+#   - a chance at a classless heirloom on every normal run cleared;
+#   - Reroll Scrolls for Wildcard Heroes on every normal run cleared;
+#   - roguelike milestones: a guaranteed heirloom the Hero does not own yet
+#     every N floors (gold if they own them all), plus Reroll Scrolls.
+# Gold, XP and junk loot are unchanged. Exempt accounts get the normal rewards.
+###############################################################################
+
+#    DungeonMaster.Classless.Enable
+#        0 = normal Dungeon Master rewards for everyone.
+#        Default: 1
+DungeonMaster.Classless.Enable = 1
+
+#    DungeonMaster.Classless.RangeMin / RangeMax
+#        item_template entries of the classless module's items (weapons and
+#        armour only; Quality 7 = heirlooms). Their quality versions, at
+#        entry + 10000 / 20000 / 30000, are added automatically. Read at startup.
+#        Default: 990200 / 990999
+DungeonMaster.Classless.RangeMin = 990200
+DungeonMaster.Classless.RangeMax = 990999
+
+#    DungeonMaster.Classless.HeirloomChance  (percent)
+#        Chance of a classless heirloom per normal run cleared, multiplied by
+#        the difficulty tier's RewardMult (Novice 1.0 ... Grandmaster 6.0).
+#        Default: 5.0
+DungeonMaster.Classless.HeirloomChance = 5.0
+
+#    DungeonMaster.Classless.ScrollsPerClear
+#        Reroll Scrolls for a Wildcard Hero per normal run cleared and per
+#        roguelike milestone. 0 = none.
+#        Default: 1
+DungeonMaster.Classless.ScrollsPerClear = 1
+
+#    DungeonMaster.Classless.MilestoneEvery
+#        Roguelike: every N floors cleared is a milestone. 0 = no milestones.
+#        Default: 3
+DungeonMaster.Classless.MilestoneEvery = 3
+
+###############################################################################
 # DUNGEON SETTINGS
 ###############################################################################
 
@@ -212,8 +260,9 @@ DungeonMaster.Theme.20 = ""
 ###############################################################################
 
 #    DungeonMaster.Cooldown.Minutes (0 = no cooldown)
-#        Default: 5
-DungeonMaster.Cooldown.Minutes = 5
+#        Classless fork: 0, so a new run can start straight after one ends.
+#        Upstream default: 5
+DungeonMaster.Cooldown.Minutes = 0
 
 #    DungeonMaster.TimeLimit.Enable       Default: 0
 DungeonMaster.TimeLimit.Enable = 0

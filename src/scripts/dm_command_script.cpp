@@ -1,6 +1,7 @@
 /*
  * mod-dungeon-master — dm_command_script.cpp
  * GM commands: .dm reload, .dm status, .dm list, .dm end, .dm clearcooldown
+ * Classless fork: .dm classless, .dm classlesstest [level] [quality]
  */
 
 #include "ScriptMgr.h"
@@ -10,6 +11,8 @@
 #include "Group.h"
 #include "DungeonMasterMgr.h"
 #include "DMConfig.h"
+#include "ClasslessRewards.h"
+#include <algorithm>
 #include <cstdio>
 
 using namespace Acore::ChatCommands;
@@ -29,6 +32,8 @@ public:
             { "list",          HandleList,           SEC_GAMEMASTER,     Console::Yes },
             { "end",           HandleEnd,            SEC_ADMINISTRATOR,  Console::No  },
             { "clearcooldown", HandleClearCD,        SEC_GAMEMASTER,     Console::No  },
+            { "classless",     HandleClassless,      SEC_GAMEMASTER,     Console::Yes },
+            { "classlesstest", HandleClasslessTest,  SEC_GAMEMASTER,     Console::No  },
         };
         static ChatCommandTable root = { { "dm", dmTable } };
         return root;
@@ -57,6 +62,34 @@ public:
             uint32(sDMConfig->GetThemes().size()),
             uint32(sDMConfig->GetDungeons().size()));
         h->SendSysMessage(buf);
+        return true;
+    }
+
+    // Classless fork: the classless reward pool and settings.
+    static bool HandleClassless(ChatHandler* h)
+    {
+        for (std::string const& line : ClasslessRewards::StatusLines())
+            h->SendSysMessage(line);
+        return true;
+    }
+
+    // Classless fork: give a sample classless completion reward to yourself or
+    // the selected player, for the given level (default: their level) and
+    // quality (2 green, 3 blue, 4 epic; default 2).
+    static bool HandleClasslessTest(ChatHandler* h, Optional<uint32> level, Optional<uint32> quality)
+    {
+        Player* t = h->getSelectedPlayer();
+        if (!t && h->GetSession())
+            t = h->GetSession()->GetPlayer();
+        if (!t) { h->SendSysMessage("In-game only."); return false; }
+        if (!ClasslessRewards::IsHero(t))
+        {
+            h->SendSysMessage("Classless rewards are not active, or that character is not a Hero (exempt account).");
+            return false;
+        }
+        uint8 lvl = uint8(std::clamp<uint32>(level.value_or(t->GetLevel()), 1, 80));
+        uint8 q   = uint8(std::clamp<uint32>(quality.value_or(2), 2, 4));
+        ClasslessRewards::GiveGearReward(t, lvl, q);
         return true;
     }
 
