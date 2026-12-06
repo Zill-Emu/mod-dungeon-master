@@ -56,6 +56,12 @@ For everyone:
   relog.
 - **No cooldown between runs** by default (`DungeonMaster.Cooldown.Minutes = 0`;
   upstream uses 5).
+- **Creature size cap.** No creature in a run except the boss (trash, elites, rares
+  and their summons) is drawn more than `DungeonMaster.Scaling.MaxSizeVsPlayer` (1.5)
+  times the height of a human male (`Scaling.SizeReferenceDisplay` 49), compared by
+  the client's model collision height (`CreatureModelData.dbc`; bounding radius only
+  for models without one). Only ever shrinks, never below `Scaling.MinCappedScale`
+  (0.6); 0 switches it off.
 
 ## Settings
 
@@ -80,7 +86,10 @@ does nothing.
   `README-CLASSLESS.md`.
 - `src/DungeonMasterMgr.cpp`: hooks in `LoadFromDB`, `DistributeRewards`,
   `GiveItemReward`, `MailItemReward`, `FillCreatureLoot` (each marked "classless fork").
-- `src/DMConfig.h`, `src/DMConfig.cpp`: the `Classless.*` settings.
+- `src/DMConfig.h`, `src/DMConfig.cpp`: the `Classless.*` settings and
+  `Scaling.MaxSizeVsPlayer` / `Scaling.SizeReferenceDisplay` / `Scaling.MinCappedScale`.
+- `src/DungeonMasterMgr.cpp` also: `CapCreatureSize()` after trash/elite, rare and
+  summon scaling.
 - `src/scripts/dm_command_script.cpp`: the two commands.
 - `conf/mod_dungeon_master.conf.dist`: the `Classless.*` section, cooldown default 0.
 

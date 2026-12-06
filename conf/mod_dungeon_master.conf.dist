@@ -96,6 +96,27 @@ DungeonMaster.Scaling.BossHealthMult = 8.0
 #        Default: 1.5
 DungeonMaster.Scaling.BossDamageMult = 1.5
 
+#    DungeonMaster.Scaling.MaxSizeVsPlayer   (classless fork)
+#        No creature in a run except the boss is drawn more than this many
+#        times the size of the reference character model below (trash,
+#        elites, rares and anything they summon). Only ever shrinks.
+#        Size is compared by standing height (CreatureModelData.dbc
+#        collision height), so wide four-legged models are not over-shrunk.
+#        Models with no height data fall back to bounding radius.
+#        Default: 1.5   (0 = off)
+DungeonMaster.Scaling.MaxSizeVsPlayer = 1.5
+
+#    DungeonMaster.Scaling.SizeReferenceDisplay   (classless fork)
+#        Display id of the character model sizes are compared with.
+#        Default: 49 (human male)
+DungeonMaster.Scaling.SizeReferenceDisplay = 49
+
+#    DungeonMaster.Scaling.MinCappedScale   (classless fork)
+#        The size cap never shrinks a creature below this scale, whatever
+#        the model data says. Raise it if some creatures still look tiny.
+#        Default: 0.6   (range 0.1-1.0)
+DungeonMaster.Scaling.MinCappedScale = 0.6
+
 ###############################################################################
 # VISUAL SCALE AND VARIETY
 # Keeps the full creature pool. Only visual size changes; recent entries are avoided when alternatives exist.

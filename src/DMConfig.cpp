@@ -107,6 +107,10 @@ void DMConfig::LoadConfig(bool reload)
     _rareSpawnChance = sConfigMgr->GetOption<uint32>("DungeonMaster.Dungeon.RareSpawnChance", 5);
     _rareHealthMult  = sConfigMgr->GetOption<float> ("DungeonMaster.Scaling.RareHealthMult",  4.0f);
     _rareDamageMult  = sConfigMgr->GetOption<float> ("DungeonMaster.Scaling.RareDamageMult",  2.0f);
+    // Classless fork: size cap for every creature but the boss (0 = off)
+    _maxSizeVsPlayer      = std::max(0.0f, sConfigMgr->GetOption<float>("DungeonMaster.Scaling.MaxSizeVsPlayer", 1.5f));
+    _sizeReferenceDisplay = sConfigMgr->GetOption<uint32>("DungeonMaster.Scaling.SizeReferenceDisplay", 49);
+    _minCappedScale       = std::clamp(sConfigMgr->GetOption<float>("DungeonMaster.Scaling.MinCappedScale", 0.6f), 0.1f, 1.0f);
     _recentCreatureEntries = sConfigMgr->GetOption<uint32>("DungeonMaster.Variety.RecentEntries", 12);
     _visualScaleBeast = std::clamp(sConfigMgr->GetOption<float>("DungeonMaster.VisualScale.Beast", 1.0f), 0.55f, 1.0f);
     _visualScaleDragonkin = std::clamp(sConfigMgr->GetOption<float>("DungeonMaster.VisualScale.Dragonkin", 0.85f), 0.55f, 1.0f);

@@ -16,6 +16,7 @@
 #include "MapMgr.h"
 #include "GameObject.h"
 #include "ObjectMgr.h"
+#include "DBCStores.h"
 #include "WorldSession.h"
 #include "World.h"
 #include "Chat.h"
@@ -217,6 +218,56 @@ void DungeonMasterMgr::Initialize()
     LoadFromDB();
     LOG_INFO("module", "DungeonMaster: Ready — {} creature types, {} bosses, {} dungeon bosses, {} reward items, {} loot items.",
         _creaturesByType.size(), _bossCreatures.size(), _dungeonBossPool.size(), _rewardItems.size(), _lootPool.size());
+}
+
+// Classless fork: no creature in a run (bosses excepted) is drawn more than
+// Scaling.MaxSizeVsPlayer times the size of the reference character model
+// (Scaling.SizeReferenceDisplay, human male by default). Size is compared by
+// standing height (CreatureModelData.dbc collision height x model scale x
+// display scale). Bounding radius is only a fallback for models with no height
+// data: it measures width, so wide four-legged models came out far too small.
+// Only ever shrinks, and never below Scaling.MinCappedScale.
+static float DisplayHeight(uint32 displayId)
+{
+    CreatureDisplayInfoEntry const* di = sCreatureDisplayInfoStore.LookupEntry(displayId);
+    if (!di)
+        return 0.0f;
+    CreatureModelDataEntry const* md = sCreatureModelDataStore.LookupEntry(di->ModelId);
+    if (!md || md->CollisionHeight <= 0.0f)
+        return 0.0f;
+    float const modelScale = md->Scale > 0.0f ? md->Scale : 1.0f;
+    float const dispScale  = di->scale > 0.0f ? di->scale : 1.0f;
+    return md->CollisionHeight * modelScale * dispScale;
+}
+
+static void CapCreatureSize(Creature* c)
+{
+    float const maxRatio = sDMConfig->GetMaxSizeVsPlayer();
+    if (!c || maxRatio <= 0.0f)
+        return;
+
+    float maxScale = 0.0f;
+    float const ownH = DisplayHeight(c->GetDisplayId());
+    float const refH = DisplayHeight(sDMConfig->GetSizeReferenceDisplay());
+    if (ownH > 0.0f && refH > 0.0f)
+        maxScale = maxRatio * refH / ownH;
+    else
+    {
+        CreatureModelInfo const* own = sObjectMgr->GetCreatureModelInfo(c->GetDisplayId());
+        if (!own || own->bounding_radius <= 0.0f)
+            return;
+
+        float refRadius = 0.306f;   // human male (display 49)
+        if (CreatureModelInfo const* ref = sObjectMgr->GetCreatureModelInfo(sDMConfig->GetSizeReferenceDisplay()))
+            if (ref->bounding_radius > 0.0f)
+                refRadius = ref->bounding_radius;
+
+        maxScale = maxRatio * refRadius / own->bounding_radius;
+    }
+
+    maxScale = std::max(maxScale, sDMConfig->GetMinCappedScale());
+    if (c->GetObjectScale() > maxScale)
+        c->SetObjectScale(maxScale);
 }
 
 void DungeonMasterMgr::LoadFromDB()
@@ -1315,6 +1366,7 @@ void DungeonMasterMgr::PopulateDungeon(Session* session, InstanceMap* map)
         float eliteDmgMult = isElite ? 1.5f : 1.0f;
 
         applyLevelAndStats(c, eliteHpMult * affixHpMult, eliteDmgMult * affixDmgMult, false);
+        CapCreatureSize(c);   // classless fork
 
         SpawnedCreature sc;
         sc.Guid = c->GetGUID(); sc.Entry = entry;
@@ -1382,6 +1434,7 @@ void DungeonMasterMgr::PopulateDungeon(Session* session, InstanceMap* map)
                             false, true, affixHpM, affixDmgM, affixEliteM);
 
                     applyLevelAndStats(r, rareHpMult * affixHpM, rareDmgMult * affixDmgM, false);
+                    CapCreatureSize(r);   // classless fork
 
                     // Install custom AI (rare is treated as enhanced trash, not a scripted boss)
                     r->SetAI(new DungeonMasterCreatureAI(r));
@@ -2852,6 +2905,8 @@ void DungeonMasterMgr::ScaleSummonedCreature(Creature* creature, Session* sessio
 
     for (uint8 school = SPELL_SCHOOL_HOLY; school < MAX_SPELL_SCHOOL; ++school)
         creature->SetResistance(SpellSchools(school), 0);
+
+    CapCreatureSize(creature);   // classless fork
 
     RegisterOwnedCreature(creature->GetGUID(), targetLevel, hp, session->InstanceId);
 }

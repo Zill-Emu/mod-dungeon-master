@@ -55,6 +55,10 @@ public:
     float GetEliteDamageMult()    const { return _eliteDamageMult; }
     float GetBossHealthMult()     const { return _bossHealthMult; }
     float GetBossDamageMult()     const { return _bossDamageMult; }
+    // Classless fork: size cap for every creature but the boss
+    float  GetMaxSizeVsPlayer()       const { return _maxSizeVsPlayer; }
+    uint32 GetSizeReferenceDisplay()  const { return _sizeReferenceDisplay; }
+    float  GetMinCappedScale()        const { return _minCappedScale; }
 
     // --- Rewards ---
     uint32 GetBaseGold()     const { return _baseGold; }
@@ -140,6 +144,9 @@ private:
     float _eliteDamageMult = 1.5f;
     float _bossHealthMult  = 8.0f;
     float _bossDamageMult  = 1.5f;
+    float  _maxSizeVsPlayer      = 1.5f;   // classless fork; 0 = off
+    uint32 _sizeReferenceDisplay = 49;     // human male
+    float  _minCappedScale       = 0.6f;   // the cap never shrinks below this
 
     // Rewards
     uint32 _baseGold    = 50000;
