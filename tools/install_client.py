@@ -49,9 +49,23 @@ def heirloom_entries():
         return {int(m) for m in re.findall(r"^\s*\((\d{6,7})\s*,", handle.read(), re.M)}
 
 
+def find_python():
+    """The Python install.sh would use: its private client-patch/.venv when it
+    made one (because pip refused to install Pillow for the system Python),
+    otherwise this one. The installer needs Pillow to paint icons."""
+    venv = os.path.join(CLIENT_PATCH, ".venv", "bin", "python")
+    for candidate in (venv, sys.executable):
+        if os.path.isfile(candidate) and subprocess.call(
+                [candidate, "-c", "import PIL"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+            return candidate
+    sys.exit("The Python library Pillow is missing. Run mod-classless-wildcard's "
+             "client-patch/install.sh once (it installs Pillow), then run this again.")
+
+
 def main(argv):
     if not os.path.isfile(os.path.join(CLIENT_PATCH, "install.py")):
         sys.exit("mod-classless-wildcard not found next to this module (looked in %s)" % CLASSLESS)
+    python = find_python()
 
     with open(os.path.join(CLIENT_PATCH, "items_manifest.json"), encoding="utf-8") as handle:
         manifest = json.load(handle)
@@ -82,7 +96,7 @@ def main(argv):
     try:
         # the installer finds its addon at ../client-addon, so keep the layout
         patch_copy = os.path.join(work, "client-patch")
-        shutil.copytree(CLIENT_PATCH, patch_copy, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(CLIENT_PATCH, patch_copy, ignore=shutil.ignore_patterns("__pycache__", ".venv"))
         if os.path.isdir(CLIENT_ADDON):
             shutil.copytree(CLIENT_ADDON, os.path.join(work, "client-addon"))
         with open(os.path.join(patch_copy, "items_manifest.json"), "w", encoding="utf-8") as handle:
@@ -91,7 +105,7 @@ def main(argv):
         print("Dungeon Master (classless fork): %d quality versions added to the %d classless items"
               % (len(added), len(items)))
         print("Running the classless installer...\n")
-        code = subprocess.call([sys.executable, os.path.join(patch_copy, "install.py")] + argv)
+        code = subprocess.call([python, os.path.join(patch_copy, "install.py")] + argv)
 
         # keep the remembered WoW folder for the next run of either installer
         remembered = os.path.join(patch_copy, "install_path.txt")
