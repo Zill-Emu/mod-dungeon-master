@@ -6,6 +6,7 @@
 #include "RoguelikeMgr.h"
 #include "DungeonMasterMgr.h"
 #include "DMConfig.h"
+#include "ClasslessProgressionHook.h"   // classless fork: only dungeons the party has opened
 #include "Player.h"
 #include "Group.h"
 #include "Creature.h"
@@ -926,16 +927,24 @@ void RoguelikeMgr::SelectAffixesForTier(RoguelikeRun& run)
 
 uint32 RoguelikeMgr::SelectRandomDungeon(const RoguelikeRun& run) const
 {
+    // Classless fork: the run's players, for the progression filter
+    std::vector<Player*> party;
+    for (const auto& pd : run.Players)
+        if (Player* p = ObjectAccessor::FindPlayer(pd.PlayerGuid))
+            party.push_back(p);
+
     const DifficultyTier* diff = sDMConfig->GetDifficulty(run.BaseDifficultyId);
     if (!diff)
     {
         // Fallback: use broadest range
         auto dgs = sDMConfig->GetDungeonsForLevel(1, 80);
+        FilterDungeonsByProgression(dgs, party);
         if (dgs.empty()) return 0;
         return dgs[RandInt<size_t>(0, dgs.size() - 1)]->MapId;
     }
 
     auto dgs = sDMConfig->GetDungeonsForLevel(diff->MinLevel, diff->MaxLevel);
+    FilterDungeonsByProgression(dgs, party);
     if (dgs.empty()) return 0;
 
     // Try to avoid repeating the same dungeon

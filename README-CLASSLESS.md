@@ -63,6 +63,10 @@ For everyone:
   for models without one). Only ever shrinks, never below `Scaling.MinCappedScale`
   (0.6); 0 switches it off.
 
+- **Expansion progression.** With mod-classless-progression in the same server, only dungeons from
+  expansions the whole party has opened are offered (menu, random pick, roguelike floors). Without it,
+  nothing changes (`src/ClasslessProgressionHook.h`).
+
 ## Settings
 
 `DungeonMaster.Classless.*` in `mod_dungeon_master.conf` (descriptions in the `.dist`):
@@ -91,6 +95,8 @@ does nothing.
 - `src/DungeonMasterMgr.cpp` also: `CapCreatureSize()` after trash/elite, rare and
   summon scaling.
 - `src/scripts/dm_command_script.cpp`: the two commands.
+- New `src/ClasslessProgressionHook.h`, used in `src/scripts/npc_dungeon_master.cpp` (dungeon menu, random
+  dungeon) and `src/RoguelikeMgr.cpp` (`SelectRandomDungeon`).
 - `conf/mod_dungeon_master.conf.dist`: the `Classless.*` section, cooldown default 0.
 
 ## Merging upstream fixes

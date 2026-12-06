@@ -17,6 +17,7 @@
 #include "RoguelikeMgr.h"
 #include "RoguelikeTypes.h"
 #include "DMConfig.h"
+#include "ClasslessProgressionHook.h"   // classless fork: only dungeons the party has opened
 #include <cstdio>
 #include <mutex>
 #include <random>
@@ -398,6 +399,7 @@ private:
         if (!diff) { player->PlayerTalkClass->SendCloseGossip(); return; }
 
         auto dungeons = sDMConfig->GetDungeonsForLevel(diff->MinLevel, diff->MaxLevel);
+        FilterDungeonsByProgression(dungeons, ProgressionPartyOf(player));   // classless fork
 
         // Clamp page in case the dungeon list shrank or page ran past the end.
         uint32 total      = static_cast<uint32>(dungeons.size());
@@ -895,6 +897,7 @@ private:
         if (mapId == 0)
         {
             auto dgs = sDMConfig->GetDungeonsForLevel(diff->MinLevel, diff->MaxLevel);
+            FilterDungeonsByProgression(dgs, ProgressionPartyOf(player));   // classless fork
             if (dgs.empty()) {
                 ChatHandler(player->GetSession()).SendSysMessage("|cFFFF0000[Dungeon Master]|r No dungeons available!");
                 return; }
