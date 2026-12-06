@@ -10,7 +10,12 @@
 -- stats, armour, resistances, block, weapon damage, item level and prices.
 -- Required level, item type, model, spells and everything else are copied.
 -- Names stay the same; the quality colour tells them apart. Disenchanting
--- follows a stock item of the same quality and item level.
+-- follows a disenchantable stock item: the same quality at or below the
+-- version's item level; if there is none (stock epics start at item level
+-- 36), a blue one at or below it; failing that, the nearest of the same
+-- quality above it. DisenchantID and RequiredDisenchantSkill always come from
+-- the same stock item, and never from one that cannot be disenchanted
+-- (RequiredDisenchantSkill -1).
 --
 -- Entry of a version = original entry + 10000 * (quality - 1):
 --   green 1000200-1000999, blue 1010200-1010999, epic 1020200-1020999
@@ -29,6 +34,13 @@ DELETE FROM `item_template` WHERE `entry` BETWEEN 1000200 AND 1020999;
 
 DROP TEMPORARY TABLE IF EXISTS `dm_cl_versions`;
 CREATE TEMPORARY TABLE `dm_cl_versions` LIKE `item_template`;
+
+-- version entry -> the stock item its disenchanting is copied from
+DROP TEMPORARY TABLE IF EXISTS `dm_cl_de_source`;
+CREATE TEMPORARY TABLE `dm_cl_de_source` (
+    `entry`  INT UNSIGNED NOT NULL PRIMARY KEY,
+    `source` INT UNSIGNED NULL
+);
 
 DROP PROCEDURE IF EXISTS `dm_cl_make_quality`;
 DELIMITER //
@@ -82,20 +94,34 @@ BEGIN
     SET `entry` = `entry` + 10000 * (target - 1),
         `Quality` = target;
 
-    -- disenchant like a stock item of this quality at or just below this item level
+    -- which disenchantable stock item each version copies its disenchanting from
+    DELETE FROM `dm_cl_de_source`;
+    INSERT INTO `dm_cl_de_source` (`entry`, `source`)
+    SELECT v.`entry`, COALESCE(
+        -- same quality, at or below this item level
+        (SELECT s.`entry` FROM `item_template` s
+         WHERE s.`Quality` = v.`Quality` AND s.`class` IN (2, 4) AND s.`entry` < 900000
+           AND s.`DisenchantID` > 0 AND s.`RequiredDisenchantSkill` > 0
+           AND s.`ItemLevel` <= v.`ItemLevel`
+         ORDER BY s.`ItemLevel` DESC, s.`entry` LIMIT 1),
+        -- an epic below the lowest stock epic rule: a blue one at or below it
+        (SELECT s.`entry` FROM `item_template` s
+         WHERE s.`Quality` = 3 AND v.`Quality` = 4 AND s.`class` IN (2, 4) AND s.`entry` < 900000
+           AND s.`DisenchantID` > 0 AND s.`RequiredDisenchantSkill` > 0
+           AND s.`ItemLevel` <= v.`ItemLevel`
+         ORDER BY s.`ItemLevel` DESC, s.`entry` LIMIT 1),
+        -- otherwise the nearest of the same quality above it
+        (SELECT s.`entry` FROM `item_template` s
+         WHERE s.`Quality` = v.`Quality` AND s.`class` IN (2, 4) AND s.`entry` < 900000
+           AND s.`DisenchantID` > 0 AND s.`RequiredDisenchantSkill` > 0
+         ORDER BY ABS(CAST(s.`ItemLevel` AS SIGNED) - CAST(v.`ItemLevel` AS SIGNED)), s.`entry` LIMIT 1))
+    FROM `dm_cl_versions` v;
+
     UPDATE `dm_cl_versions` v
-    SET v.`DisenchantID` = COALESCE((
-            SELECT s.`DisenchantID` FROM `item_template` s
-            WHERE s.`Quality` = v.`Quality` AND s.`class` IN (2, 4)
-              AND s.`DisenchantID` > 0 AND s.`entry` < 900000
-              AND s.`ItemLevel` <= v.`ItemLevel`
-            ORDER BY s.`ItemLevel` DESC LIMIT 1), 0),
-        v.`RequiredDisenchantSkill` = COALESCE((
-            SELECT s.`RequiredDisenchantSkill` FROM `item_template` s
-            WHERE s.`Quality` = v.`Quality` AND s.`class` IN (2, 4)
-              AND s.`DisenchantID` > 0 AND s.`entry` < 900000
-              AND s.`ItemLevel` <= v.`ItemLevel`
-            ORDER BY s.`ItemLevel` DESC LIMIT 1), -1);
+    JOIN `dm_cl_de_source` d ON d.`entry` = v.`entry`
+    LEFT JOIN `item_template` s ON s.`entry` = d.`source`
+    SET v.`DisenchantID`            = COALESCE(s.`DisenchantID`, 0),
+        v.`RequiredDisenchantSkill` = COALESCE(s.`RequiredDisenchantSkill`, -1);
 
     INSERT INTO `item_template` SELECT * FROM `dm_cl_versions`;
 END //
@@ -107,3 +133,4 @@ CALL `dm_cl_make_quality`(4);
 
 DROP PROCEDURE IF EXISTS `dm_cl_make_quality`;
 DROP TEMPORARY TABLE IF EXISTS `dm_cl_versions`;
+DROP TEMPORARY TABLE IF EXISTS `dm_cl_de_source`;
