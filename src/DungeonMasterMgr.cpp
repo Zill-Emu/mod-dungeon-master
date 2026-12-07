@@ -2000,12 +2000,14 @@ void DungeonMasterMgr::GiveKillXP(Session* session, bool isBoss, bool isElite)
 
         uint32 baseXP = (p->GetLevel() * 5) + 45;
 
+        // classless fork: the elite / boss factors and an overall multiplier are config settings
         float mult = 1.0f;
-        if (isBoss)       mult = 10.0f;
-        else if (isElite) mult = 2.0f;
+        if (isBoss)       mult = sDMConfig->GetXPBossMult();
+        else if (isElite) mult = sDMConfig->GetXPEliteMult();
 
-        uint32 xp = static_cast<uint32>(baseXP * mult);
-        p->GiveXP(xp, nullptr);
+        uint32 xp = static_cast<uint32>(baseXP * mult * sDMConfig->GetXPMultiplier());
+        if (xp)
+            p->GiveXP(xp, nullptr);
     }
 }
 

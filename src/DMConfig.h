@@ -65,6 +65,8 @@ public:
     uint32 GetGoldPerMob()   const { return _goldPerMob; }
     uint32 GetGoldPerBoss()  const { return _goldPerBoss; }
     float  GetXPMultiplier() const { return _xpMultiplier; }
+    float  GetXPEliteMult()  const { return _xpEliteMult; }   // classless fork
+    float  GetXPBossMult()   const { return _xpBossMult; }    // classless fork
     uint32 GetItemChance()   const { return _itemChance; }
     uint32 GetRareChance()   const { return _rareChance; }
     uint32 GetEpicChance()   const { return _epicChance; }
@@ -153,6 +155,8 @@ private:
     uint32 _goldPerMob  = 50;
     uint32 _goldPerBoss = 10000;
     float  _xpMultiplier = 1.0f;
+    float  _xpEliteMult  = 2.0f;
+    float  _xpBossMult   = 10.0f;
     uint32 _itemChance  = 80;
     uint32 _rareChance  = 40;
     uint32 _epicChance  = 15;

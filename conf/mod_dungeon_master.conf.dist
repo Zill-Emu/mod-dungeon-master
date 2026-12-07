@@ -142,8 +142,15 @@ DungeonMaster.Rewards.GoldPerMob = 50
 #    DungeonMaster.Rewards.GoldPerBoss (copper)     Default: 10000 (1g)
 DungeonMaster.Rewards.GoldPerBoss = 10000
 
-#    DungeonMaster.Rewards.XPMultiplier             Default: 1.0
+#    DungeonMaster.Rewards.XPMultiplier   (classless fork: now used)
+#        XP for each creature killed in a run is (level * 5 + 45) times the factor below for its
+#        kind (1 for trash), times this overall multiplier. 0 = no XP from runs. Default: 1.0
 DungeonMaster.Rewards.XPMultiplier = 1.0
+
+#    DungeonMaster.Rewards.XPEliteMult / XPBossMult   (classless fork)
+#        The factor for elites and for the boss. Default: 2.0 / 10.0
+DungeonMaster.Rewards.XPEliteMult = 2.0
+DungeonMaster.Rewards.XPBossMult = 10.0
 
 #    DungeonMaster.Rewards.ItemChance  (0-100)      Default: 80
 DungeonMaster.Rewards.ItemChance = 80
