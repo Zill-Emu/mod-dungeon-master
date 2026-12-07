@@ -152,6 +152,12 @@ DungeonMaster.Rewards.XPMultiplier = 1.0
 DungeonMaster.Rewards.XPEliteMult = 2.0
 DungeonMaster.Rewards.XPBossMult = 10.0
 
+#    DungeonMaster.Rewards.CoreKillXP   (classless fork)
+#        The core also pays its own normal kill XP for the creatures of a run, next to the XP above.
+#        0 = remove the core's share inside a run, so the XP settings above are the only XP.
+#        1 = keep both (the original behaviour). Default: 0
+DungeonMaster.Rewards.CoreKillXP = 0
+
 #    DungeonMaster.Rewards.ItemChance  (0-100)      Default: 80
 DungeonMaster.Rewards.ItemChance = 80
 

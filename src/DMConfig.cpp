@@ -89,6 +89,7 @@ void DMConfig::LoadConfig(bool reload)
     _xpMultiplier = std::max(0.0f, sConfigMgr->GetOption<float>("DungeonMaster.Rewards.XPMultiplier", 1.0f));
     _xpEliteMult  = std::max(0.0f, sConfigMgr->GetOption<float>("DungeonMaster.Rewards.XPEliteMult",  2.0f));
     _xpBossMult   = std::max(0.0f, sConfigMgr->GetOption<float>("DungeonMaster.Rewards.XPBossMult",   10.0f));
+    _coreKillXP   = sConfigMgr->GetOption<bool>("DungeonMaster.Rewards.CoreKillXP", false);
     _itemChance   = sConfigMgr->GetOption<uint32>("DungeonMaster.Rewards.ItemChance",  80);
     _rareChance   = sConfigMgr->GetOption<uint32>("DungeonMaster.Rewards.RareChance",  40);
     _epicChance   = sConfigMgr->GetOption<uint32>("DungeonMaster.Rewards.EpicChance",  15);
